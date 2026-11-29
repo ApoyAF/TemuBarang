@@ -62,4 +62,24 @@ def make_item(kategori, deskripsi, foto):
     save_items(items)
 
     return item, []
+
+def get_all_items():
+    return sorted(load_items(), key=lambda item: item["waktu_dibuat"], reverse=True)
     
+def get_item(item_id):
+    for item in load_items():
+        if item["id"] == item_id:
+            return item
+    return None
+
+def delete_item(item_id):
+    item = get_item(item_id)
+
+    if item is None:
+        return False
+    remaining = [i for i in load_items() if i["id"] != item_id]
+
+    save_items(remaining)
+    default_storage.delete(item["foto"])
+    
+    return True
