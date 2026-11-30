@@ -1,5 +1,8 @@
 
 import json
+import os
+import tempfile
+
 from pathlib import Path
 from datetime import datetime
 
@@ -26,13 +29,11 @@ def _validate_items(items):
 
     for index, item in enumerate(items):
 
-        # Memastikan setiap item berbentuk dictionary
         if not isinstance(item, dict):
             raise ValueError(
                 f"Item pada index {index} harus berupa dictionary"
             )
 
-        # Memastikan semua field tersedia
         missing_fields = required_fields - item.keys()
 
         if missing_fields:
@@ -40,7 +41,6 @@ def _validate_items(items):
                 f"Item index {index} kehilangan field: {missing_fields}"
             )
 
-        # Memastikan ID berupa string dan tidak kosong
         item_id = item["id"]
 
         if not isinstance(item_id, str) or not item_id.strip():
@@ -48,7 +48,6 @@ def _validate_items(items):
                 f"ID pada index {index} tidak valid"
             )
 
-        # Memastikan ID tidak duplikat
         if item_id in used_ids:
             raise ValueError(
                 f"ID duplikat ditemukan: {item_id}"
@@ -56,7 +55,6 @@ def _validate_items(items):
 
         used_ids.add(item_id)
 
-        # Memeriksa tipe data field lainnya
         for field in ["kategori", "deskripsi", "foto", "waktu_dibuat"]:
 
             if not isinstance(item[field], str):
@@ -69,7 +67,6 @@ def _validate_items(items):
                     f"Field {field} tidak boleh kosong"
                 )
 
-        # Memeriksa format tanggal
         try:
             datetime.fromisoformat(item["waktu_dibuat"])
         except ValueError:
@@ -80,9 +77,9 @@ def _validate_items(items):
 
 def load_items():
 
+    # Membuat file JSON awal jika belum tersedia
     if not DATA_FILE.exists():
-        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-        DATA_FILE.write_text("[]", encoding="utf-8")
+        save_items([])
 
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as file:
@@ -105,16 +102,41 @@ def save_items(items):
 
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
 
-    # Simpan sementara sebelum mengganti file utama
-    temp_file = DATA_FILE.with_suffix(".tmp")
+    temp_path = None
 
-    with open(temp_file, "w", encoding="utf-8") as file:
-        json.dump(
-            items,
-            file,
-            indent=4,
-            ensure_ascii=False
-        )
+    try:
+        # Membuat temporary file dengan nama unik
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=DATA_FILE.parent,
+            prefix=f".{DATA_FILE.name}.",
+            suffix=".tmp",
+            delete=False
+        ) as temp_file:
 
-    # Mengganti file utama setelah penulisan berhasil
-    temp_file.replace(DATA_FILE)
+            temp_path = Path(temp_file.name)
+
+            # Menulis data JSON
+            json.dump(
+                items,
+                temp_file,
+                indent=4,
+                ensure_ascii=False
+            )
+
+            # Memastikan buffer diteruskan
+            temp_file.flush()
+
+            # Meminta sinkronisasi data file
+            os.fsync(temp_file.fileno())
+
+        # Mengganti file utama secara atomic
+        os.replace(temp_path, DATA_FILE)
+
+        temp_path = None
+
+    finally:
+        # Membersihkan temporary file jika masih tersisa
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink()
