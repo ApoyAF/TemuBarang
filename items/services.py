@@ -90,6 +90,39 @@ def get_item(item_id):
             return item
     return None
 
+def audit_photo_integrity():
+    items = load_items()
+
+    missing_photos = []
+    referenced_photos = set()
+
+    for item in items:
+        photo_path = item["foto"]
+        referenced_photos.add(photo_path)
+
+        if not default_storage.exists(photo_path):
+            missing_photos.append(photo_path)
+
+    orphan_photos = []
+
+    try:
+        directories, files = default_storage.listdir("items")
+
+        for filename in files:
+            photo_path = f"items/{filename}"
+
+            if photo_path not in referenced_photos:
+                orphan_photos.append(photo_path)
+
+    except FileNotFoundError:
+        # Folder items belum tersedia.
+        pass
+
+    return {
+        "missing_photos": missing_photos,
+        "orphan_photos": orphan_photos,
+    }
+
 def delete_item(item_id):
     items = load_items()
 
