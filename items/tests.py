@@ -44,6 +44,13 @@ class TestDataValidation(TestCase):
         with self.assertRaises(ValueError):
             _validate_items([item])
 
+    def test_invalid_category(self):
+        item = self.valid_item.copy()
+        item["kategori"] = "makanan"
+
+        with self.assertRaises(ValueError):
+            _validate_items([item])
+
     def test_invalid_date(self):
         item = self.valid_item.copy()
         item["waktu_dibuat"] = "tanggal-salah"

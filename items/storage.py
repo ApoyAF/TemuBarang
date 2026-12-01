@@ -9,6 +9,11 @@ from datetime import datetime
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / "data" / "items.json"
+ALLOWED_KATEGORI = {
+    "penting",
+    "elektronik",
+    "lainnya"
+}
 
 
 # Memeriksa struktur dan konsistensi data
@@ -65,6 +70,12 @@ def _validate_items(items):
             if not item[field].strip():
                 raise ValueError(
                     f"Field {field} tidak boleh kosong"
+                )
+
+            if item["kategori"] not in ALLOWED_KATEGORI:
+                raise ValueError(
+                    f"Kategori tidak valid pada item {item_id}: "
+                    f"{item['kategori']}"
                 )
 
         try:

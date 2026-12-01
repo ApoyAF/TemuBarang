@@ -91,11 +91,17 @@ def get_item(item_id):
     return None
 
 def delete_item(item_id):
-    item = get_item(item_id)
+    items = load_items()
+
+    item = next(
+        (i for i in items if i["id"] == item_id),
+        None
+    )
 
     if item is None:
         return False
-    remaining = [i for i in load_items() if i["id"] != item_id]
+
+    remaining = [i for i in items if i["id"] != item_id]
 
     save_items(remaining)
     try:
