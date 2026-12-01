@@ -1,4 +1,6 @@
 import uuid
+import logging
+logger = logging.getLogger(__name__)
 from datetime import datetime
 from django.core.files.storage import default_storage
 from .storage import load_items, save_items
@@ -15,6 +17,10 @@ TIPE_FOTO = {
     "image/png": "png",
     "image/webp": "webp",
 }
+
+class PhotoCleanupError(Exception):
+    """Data barang terhapus, tetapi foto gagal dihapus."""
+    pass
 
 def generate_item_id():
     return uuid.uuid4().hex[:6]
@@ -55,11 +61,23 @@ def make_item(kategori, deskripsi, foto):
     ext = TIPE_FOTO[foto.content_type]
     path = default_storage.save(f"items/{item_id}.{ext}", foto)
 
-    item = build_item(item_id, kategori, deskripsi, path)
-    
-    items = load_items()
-    items.append(item)
-    save_items(items)
+    try:
+        item = build_item(item_id, kategori, deskripsi, path)
+
+        items = load_items()
+        items.append(item)
+        save_items(items)
+
+    except Exception:
+        try:
+            default_storage.delete(path)
+        except Exception:
+            logger.exception(
+                "Gagal membersihkan foto setelah penyimpanan item gagal: %s",
+                path
+            )
+
+        raise
 
     return item, []
 
