@@ -98,6 +98,17 @@ def delete_item(item_id):
     remaining = [i for i in load_items() if i["id"] != item_id]
 
     save_items(remaining)
-    default_storage.delete(item["foto"])
-    
+    try:
+        default_storage.delete(item["foto"])
+    except Exception as error:
+        logger.exception(
+            "Gagal menghapus foto untuk item %s: %s",
+            item_id,
+            item["foto"]
+        )
+        raise PhotoCleanupError(
+            f"Item {item_id} berhasil dihapus dari JSON, "
+            "tetapi foto gagal dihapus."
+        ) from error
+
     return True
