@@ -1,9 +1,11 @@
 import uuid
 import logging
-logger = logging.getLogger(__name__)
 from datetime import datetime
+
 from django.core.files.storage import default_storage
 from .storage import load_items, save_items
+
+logger = logging.getLogger(__name__)
 
 KATEGORI = {
     "penting": "Barang penting (KTP, KTM, Dompet, Dll)",
@@ -18,16 +20,12 @@ TIPE_FOTO = {
     "image/webp": "webp",
 }
 
-class PhotoCleanupError(Exception):
-    """Data barang terhapus, tetapi foto gagal dihapus."""
-    pass
-
 def generate_item_id():
     return uuid.uuid4().hex[:6]
 
-def build_item(id, kategori, deskripsi, path_foto):
+def build_item(item_id, kategori, deskripsi, path_foto):
     return {
-        "id": id,
+        "id": item_id,
         "kategori": kategori,
         "deskripsi": deskripsi,
         "foto": path_foto,
@@ -57,26 +55,23 @@ def make_item(kategori, deskripsi, foto):
     
     if errors:
         return None, errors
+
+    items = load_items()
+    
     item_id = generate_item_id()
     ext = TIPE_FOTO[foto.content_type]
     path = default_storage.save(f"items/{item_id}.{ext}", foto)
 
+    item = build_item(item_id, kategori, deskripsi, path)
+    items.append(item)
+
     try:
-        item = build_item(item_id, kategori, deskripsi, path)
-
-        items = load_items()
-        items.append(item)
         save_items(items)
-
     except Exception:
         try:
             default_storage.delete(path)
         except Exception:
-            logger.exception(
-                "Gagal membersihkan foto setelah penyimpanan item gagal: %s",
-                path
-            )
-
+            logger.exception("Gagal menghapus foto: %s", path)
         raise
 
     return item, []
@@ -89,39 +84,6 @@ def get_item(item_id):
         if item["id"] == item_id:
             return item
     return None
-
-def audit_photo_integrity():
-    items = load_items()
-
-    missing_photos = []
-    referenced_photos = set()
-
-    for item in items:
-        photo_path = item["foto"]
-        referenced_photos.add(photo_path)
-
-        if not default_storage.exists(photo_path):
-            missing_photos.append(photo_path)
-
-    orphan_photos = []
-
-    try:
-        directories, files = default_storage.listdir("items")
-
-        for filename in files:
-            photo_path = f"items/{filename}"
-
-            if photo_path not in referenced_photos:
-                orphan_photos.append(photo_path)
-
-    except FileNotFoundError:
-        # Folder items belum tersedia.
-        pass
-
-    return {
-        "missing_photos": missing_photos,
-        "orphan_photos": orphan_photos,
-    }
 
 def delete_item(item_id):
     items = load_items()
@@ -137,17 +99,10 @@ def delete_item(item_id):
     remaining = [i for i in items if i["id"] != item_id]
 
     save_items(remaining)
+
     try:
         default_storage.delete(item["foto"])
-    except Exception as error:
-        logger.exception(
-            "Gagal menghapus foto untuk item %s: %s",
-            item_id,
-            item["foto"]
-        )
-        raise PhotoCleanupError(
-            f"Item {item_id} berhasil dihapus dari JSON, "
-            "tetapi foto gagal dihapus."
-        ) from error
+    except Exception:
+        logger.exception("Gagal menghapus foto item %s: %s", item_id, item["foto"])
 
     return True
