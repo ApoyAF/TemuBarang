@@ -76,8 +76,13 @@ def make_item(kategori, deskripsi, foto):
 
     return item, []
 
-def get_all_items():
-    return sorted(load_items(), key=lambda item: item["waktu_dibuat"], reverse=True)
+def get_all_items(kategori=None):
+    items = load_items()
+
+    if kategori in KATEGORI:
+        items = [i for i in items if i["kategori"] == kategori]
+
+    return sorted(items, key=lambda item: item["waktu_dibuat"], reverse=True)
     
 def get_item(item_id):
     for item in load_items():
