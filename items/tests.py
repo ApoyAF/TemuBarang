@@ -423,3 +423,17 @@ class TestValidateSubmission(TestCase):
             "penting", "Dompet", self.foto("application/pdf")
         )
         self.assertEqual(len(errors), 1)
+
+class TestCheckAdmin(TestCase):
+
+    def test_correct_credentials(self):
+        self.assertTrue(
+            services.check_admin(services.ADMIN_USERNAME, services.ADMIN_PASSWORD)
+        )
+
+    def test_wrong_password(self):
+        self.assertFalse(services.check_admin(services.ADMIN_USERNAME, "salah"))
+
+    def test_empty_or_none(self):
+        self.assertFalse(services.check_admin("", ""))
+        self.assertFalse(services.check_admin(None, None))
