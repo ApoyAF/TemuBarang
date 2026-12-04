@@ -129,3 +129,5 @@ MAILERS = {
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"

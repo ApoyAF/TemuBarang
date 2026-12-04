@@ -1,11 +1,16 @@
 import uuid
 import logging
+import os
 from datetime import datetime
 
 from django.core.files.storage import default_storage
+from django.utils.crypto import constant_time_compare
 from .storage import load_items, save_items
 
 logger = logging.getLogger(__name__)
+
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "pls DDP we need high mark")
 
 KATEGORI = {
     "penting": "Barang penting (KTP, KTM, Dompet, Dll)",
@@ -111,3 +116,9 @@ def delete_item(item_id):
         logger.exception("Gagal menghapus foto item %s: %s", item_id, item["foto"])
 
     return True
+
+def check_admin(username, password):
+    return (
+        constant_time_compare(username or "", ADMIN_USERNAME)
+        and constant_time_compare(password or "", ADMIN_PASSWORD)
+    )
