@@ -11,6 +11,10 @@
 
   <div class="app-container">
 
+    {% for m in messages %}
+      <div class="msg {{ m.tags }}">{{ m }}</div>
+    {% endfor %}
+
     <!-- PAGE 1: BERANDA -->
     <section id="page-beranda" class="page active">
       <div class="header">
@@ -26,7 +30,7 @@
         {% for item in items %}
         <div class="card item-card">
           {% if item.foto %}
-            <img src="{{ item.foto.url }}" alt="{{ item.kategori }}" class="item-photo" />
+            <img src="{% get_media_prefix %}{{ item.foto }}" alt="{{ item.kategori }}" class="item-photo" />
           {% else %}
             <div class="item-photo">📷</div>
           {% endif %}
@@ -35,22 +39,21 @@
             DESKRIPSI : <span>{{ item.deskripsi }}</span>
           </div>
           <div class="item-date">{{ item.waktu_dibuat|slice:":10" }}</div>
+          {% if is_admin %}
+          <form method="POST" action="{% url 'delete' item.id %}"
+                onsubmit="return confirm('Hapus barang ini?')">
+            {% csrf_token %}
+            <button type="submit" class="btn-delete">Hapus</button>
+          </form>
+          {% endif %}
         </div>
         {% empty %}
-        <!-- Tampilan contoh jika data JSON masih kosong -->
-        <div class="card item-card">
-          <div class="item-photo">📷</div>
-          <div class="item-info">
-            KATEGORI : <span>ELEKTRONIK</span><br />
-            DESKRIPSI : <span>LAPTOP ASUS</span>
-          </div>
-          <div class="item-date">2026-11-30</div>
-        </div>
+        <p style="text-align: center; color: #64748b;">Belum ada laporan barang.</p>
         {% endfor %}
       </div>
     </section>
 
-    <!-- PAGE 2: SUBMISI (KHUSUS ADMIN) -->
+    <!-- PAGE 2: SUBMISI -->
     <section id="page-submisi" class="page">
       <div class="header">
         <h1>Submisi</h1>
@@ -70,10 +73,9 @@
           <div class="form-group">
             <label for="kategoriInput">KATEGORI</label>
             <select name="kategori" id="kategoriInput">
-              <option value="ELEKTRONIK">ELEKTRONIK</option>
-              <option value="DOKUMEN">DOKUMEN</option>
-              <option value="KUNCI">KUNCI</option>
-              <option value="LAINNYA">LAINNYA</option>
+              {% for key, label in kategori_list %}
+                <option value="{{ key }}">{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
 
@@ -82,25 +84,33 @@
             <textarea name="deskripsi" id="deskripsiInput" rows="4" placeholder="Contoh: Laptop Asus hitam ditemukan di Lab 2..." required></textarea>
           </div>
 
-          <button type="submit" class="btn-primary">Publikasikan Laporan</button>
+          <button type="submit" class="btn-primary">Submit barang hilang</button>
         </form>
       </div>
     </section>
 
     <!-- PAGE 3: ADMIN LOGIN -->
     <section id="page-admin" class="page">
-      <div class="admin-hero">
-        <div class="lock-icon">🔒</div>
-        <p>AKSES KHUSUS PETUGAS</p>
+      <div class="header">
+        <h1>Admin</h1>
       </div>
 
+      {% if is_admin %}
+      <div class="card">
+        <p style="text-align:center; margin-bottom:14px;">Anda masuk sebagai admin.</p>
+        <form method="POST" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-primary">Log Out</button>
+        </form>
+      </div>
+      {% else %}
       <div class="card" id="loginCard">
         <h2 style="text-align: center; font-size: 20px; color: #1e293b; margin-bottom: 4px;">Selamat Datang Kembali!</h2>
         <p style="text-align: center; font-size: 12px; color: #64748b; margin-bottom: 18px;">
           Silakan masuk untuk mengelola laporan barang
         </p>
 
-        <form method="POST" action="/login/">
+        <form method="POST" action="{% url 'login' %}">
           {% csrf_token %}
           <div class="form-group">
             <label for="adminId">ID ADMIN</label>
@@ -115,6 +125,7 @@
           <button type="submit" class="btn-primary">Log In</button>
         </form>
       </div>
+      {% endif %}
     </section>
 
     <!-- BOTTOM NAVIGATION -->
