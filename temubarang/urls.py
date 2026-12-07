@@ -19,7 +19,13 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path
 
+from items import views
+
 urlpatterns = [
+    path('', views.home, name='home'),
+    path('login/', views.login_view, name='login'),
+    path('logout/', views.logout_view, name='logout'),
+    path('delete/<str:item_id>/', views.delete_view, name='delete'),
     path('admin/', admin.site.urls),
 ]
 
